@@ -1,0 +1,4 @@
+modelo,archivo,triangulos,cuerda_m_aprox,espesor_m_aprox,envergadura_m_aprox,ejes_origen,nota
+NACA 0012,NACA_0012_ASCII.stl,570,0.1764705926179886,0.021172725595533848,0.13048681616783003,"1,2,0","Copia para visualizacion LabVIEW: ASCII UTF-8, centrada y ejes X=cuerda, Y=espesor, Z=envergadura."
+NACA 2412,NACA_2412_ASCII.stl,574,0.17666180629657902,0.021278760861605406,0.12999999523162842,"0,1,2","Copia para visualizacion LabVIEW: ASCII UTF-8, centrada y ejes X=cuerda, Y=espesor, Z=envergadura."
+NACA 4412,NACA_4412_ASCII.stl,586,0.1751167550755781,0.02210748055949807,0.1303749978542328,"0,1,2","Copia para visualizacion LabVIEW: ASCII UTF-8, centrada y ejes X=cuerda, Y=espesor, Z=envergadura."

@@ -1,0 +1,32 @@
+[
+  {
+    "modelo": "NACA 0012",
+    "archivo": "NACA_0012_ASCII.stl",
+    "triangulos": 570,
+    "cuerda_m_aprox": 0.1764705926179886,
+    "espesor_m_aprox": 0.021172725595533848,
+    "envergadura_m_aprox": 0.13048681616783003,
+    "ejes_origen": "1,2,0",
+    "nota": "Copia para visualizacion LabVIEW: ASCII UTF-8, centrada y ejes X=cuerda, Y=espesor, Z=envergadura."
+  },
+  {
+    "modelo": "NACA 2412",
+    "archivo": "NACA_2412_ASCII.stl",
+    "triangulos": 574,
+    "cuerda_m_aprox": 0.17666180629657902,
+    "espesor_m_aprox": 0.021278760861605406,
+    "envergadura_m_aprox": 0.12999999523162842,
+    "ejes_origen": "0,1,2",
+    "nota": "Copia para visualizacion LabVIEW: ASCII UTF-8, centrada y ejes X=cuerda, Y=espesor, Z=envergadura."
+  },
+  {
+    "modelo": "NACA 4412",
+    "archivo": "NACA_4412_ASCII.stl",
+    "triangulos": 586,
+    "cuerda_m_aprox": 0.1751167550755781,
+    "espesor_m_aprox": 0.02210748055949807,
+    "envergadura_m_aprox": 0.1303749978542328,
+    "ejes_origen": "0,1,2",
+    "nota": "Copia para visualizacion LabVIEW: ASCII UTF-8, centrada y ejes X=cuerda, Y=espesor, Z=envergadura."
+  }
+]
