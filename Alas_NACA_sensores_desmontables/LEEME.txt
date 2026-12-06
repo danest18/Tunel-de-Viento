@@ -1,0 +1,27 @@
+ALAS NACA 4412 / NACA 2412 - ALOJAMIENTO DESMONTABLE
+Unidades: milimetros
+
+Archivos STEP:
+- NACA_4412_conjunto.step / NACA_2412_conjunto.step: ensamblajes en posicion de montaje (cuerpo, tapa, bandeja).
+- *_cuerpo.step y *_tapa.step: solidos separados en coordenadas del ensamblaje.
+- Bandeja_universal.step: bandeja comun, orientada para fabricar, con origen local.
+
+Archivos STL: versiones separadas en milimetros y orientadas para Cura. Los cuerpos conservan la envergadura en Z, las tapas estan con su cara interior plana sobre la cama y la bandeja esta acostada. No aplicar el factor 1000 de los STL originales a estos archivos.
+
+Diseño:
+- Ventana exterior nominal 66 x 46 mm, tapa 65.5 x 45.5 mm, holgura lateral 0.25 mm por lado.
+- Cavidad interior 54 x 34 mm, altura nominal 9.4 mm desde el asiento de la tapa al fondo.
+- Bandeja reutilizable 52 x 32 x 1.6 mm; espacio libre nominal encima de ella 7.8 mm.
+- Alojamiento superficial de disco piezoelectrico hasta 27 mm (diametro del rebaje 27.3 mm); zona aproximada IMU 19 x 20 mm, sin conectores altos.
+- Paso de cables de diametro 4.2 mm hacia un extremo de envergadura; pasar hilos individuales o arnes sin conector voluminoso.
+- 4 agujeros de paso 2.3 mm con avellanados en tapa, pilotos 1.7 mm en cuerpo. Tornillos M2 avellanados aprox. 6 mm, adecuados para plastico, verificar antes de apretar.
+- 4 agujeros de paso 2.3 mm en bandeja, pilotos 1.7 mm de 2.5 mm de profundidad en el fondo. Tornillos M2 de aprox. 4 mm con cabeza baja. No usar tornillos mas largos sin verificar espesor.
+- Ranuras para bridas finas y alivio en el fondo para que la bandeja asiente plana. Fijar la IMU rigidamente, con orientacion repetible, sin espuma blanda.
+
+El piezo debe fijarse de forma reproducible y acorde a la magnitud medida. Si se busca deformacion local de la pared del ala, el montaje sobre una bandeja desmontable no equivale a pegar el piezo directamente a la pared; se requiere un montaje directo o una calibracion especifica. Aislar electricamente las conexiones y descargar esfuerzos de los cables.
+
+Montaje: fijar los sensores a una sola bandeja, conducir cables, atornillar bandeja al fondo, montar la tapa. Trasladar la bandeja completa al otra ala. Comprobar medidas de sensores, altura incluyendo soldaduras y ajuste de tornillos. No se han modelado sensores ni tornillos reales; validar fisicamente las holguras y fijaciones antes de ensayos.
+
+Para imprimir: probar primero bandeja y tapa; cuerpo vertical con brim, revisar puentes y cavidad en Preview. Para un cuerpo de ensayo PLA con boquilla 0.4 mm, 0.16 mm de capa, 3-4 paredes y 15-20% de relleno como punto de partida; bandeja y tapa 100% relleno. Resolver refrigeracion del hotend antes de una impresion larga.
+
+Verificacion geometrica: los ensamblajes STEP se reimportaron con tres solidos validos y sin intersecciones volumetricas. Los STL exportados son mallas cerradas con orientacion consistente. Se conservaron los contornos triangulados originales y las caracteristicas existentes fuera de la nueva ventana. El diseno no se ha validado mediante ensayos fisicos, estructurales ni aerodinamicos.
