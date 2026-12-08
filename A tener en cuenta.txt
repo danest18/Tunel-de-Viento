@@ -1,0 +1,32 @@
+1. El piezo genera voltaje AC (+-V). Conecta en paralelo al piezo una resistencia de 1M Ohm (descarga la capacitancia y define sensibilidad), un diodo Zener de 3.3V (cátodo al pin del ESP32, ánodo a GND) para recortar picos negativos y sobrevoltajes mayores a 3.3V, y opcionalmente un diodo 1N4148 en serie para rectificar solo la media onda positiva.
+
+2. Como la vibración es una onda oscilante rápida, leer un solo instante daría valores aleatorios. El código toma muestras rápidas durante una ventana de tiempo para calcular el valor Pico-a-Pico / Amplitud máxima en mV de la vibración.
+
+3. Los acelerómetros sufren mucho ruido por la vibración del túnel de viento y los giroscopios sufren deriva (drift). Se implementa un Filtro Complementario que fusiona ambos sensores para entregarte el Ángulo de Cabeceo (Pitch / Ángulo de ataque) y Alabeo (Roll) limpios y sin retardo.
+
+4. Se aplica un Filtro EMA (Media Móvil Exponencial) sobre las lecturas en gramos para suavizar las turbulencias del viento. Además, se incluye calibración interactiva por Serial.
+
+5. El módulo ITR9606 ya incluye el comparador LM393 (acondicionamiento por histéresis). Conectarlo a 3.3V para que la salida digital DO entregue pulsos limpios de 0V a 3.3V sin necesidad de divisor de tensión.
+
+6. Uso de interrupciones por hardware (attachInterrupt) con debounce (antirrebote) temporal de 200us para no perder ningún pulso del encoder de 20 ranuras.
+
+7. Para el DS18B20 el cable rojo a 3.3V, negro a GND, amarillo a GPIO 4 con una resistencia pull-up de 4.7k Ohms entre el cable amarillo y 3.3V.
+
+8. Lectura asíncrona (setWaitForConversion(false)) para que el sensor de temperatura no congele el resto del programa durante los 750ms que tarda su conversión interna.
+
+--------
+
+Mapa de pines
+DS18B20		- Amarillo (Data) 	- GPIO 4 		- Requiere resistencia 4.7k Ohms a 3.3V
+MPU6050		- SDA/SCL 		- GPIO 21/GPIO 22 	- Bus I2C estándar del ESP32 (alimentar a 3.3V)
+Piezoeléctrico 	- Positivo (+) 		- GPIO 34 (ADC1) 	- Pin solo de entrada. Usar circuito Zener 3.3V
+Encoder ITR9606 - DO (Digital Out) 	- GPIO 27 	 	- Alimentar el módulo a 3.3V
+HX711 		- DT/SCK 		- GPIO 16/GPIO 17 	- Alimentar a 3.3V (o 5V usando divisor en DT)
+
+--------
+
+Librerías necesarias
+OneWire (por Paul Stoffregen)
+DallasTemperature (por Miles Burton)
+Adafruit MPU6050
+HX711 (por Bogdan Necula)
