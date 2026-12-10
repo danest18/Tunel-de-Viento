@@ -1,18 +1,16 @@
 /*
- * PROYECTO FINAL: ACONDICIONAMIENTO DE SEÑALES - TÚNEL DE VIENTO
- * Plataforma: ESP32
- * Sensores: DS18B20, MPU6050, Piezoeléctrico, Encoder ITR9606 (20 ranuras), HX711
+- PROYECTO FINAL: ACONDICIONAMIENTO DE SEÑALES - TÚNEL DE VIENTO
+- Plataforma: ESP32
+- Sensores: LM35, MPU6050, Piezoeléctrico, Encoder ITR9606 (20 ranuras), HX711
  */
 
 #include <Wire.h>
-#include <OneWire.h>
-#include <DallasTemperature.h>
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_Sensor.h>
 #include "HX711.h"
 
 //***** 1. DEFINICIÓN DE PINES (Seguros para ESP32) ******//
-#define PIN_DS18B20     4     // Bus 1-Wire (Requiere Pull-up 4.7k a 3.3V)
+#define PIN_LM35        35    // ADC1_CH7 (Solo entrada analógica - Salida Vout del LM35)
 #define PIN_PIEZO       34    // ADC1_CH6 (Solo entrada analógica)
 #define PIN_ENCODER     27    // Interrupción externa (Salida DO del ITR9606)
 #define PIN_HX711_DT    16    // Datos celda de carga
@@ -20,7 +18,7 @@
 // Nota: MPU6050 usa I2C por defecto en ESP32 -> SDA: GPIO 21, SCL: GPIO 22
 
 //****** 2. CONSTANTES DE CALIBRACIÓN Y ACONDICIONAMIENTO ******//
-const int RANURAS_ENCODER = 20;          // Disco de 20 ranuras
+const int RANURAS_ENCODER = 20;               // Disco de 20 ranuras
 const unsigned long TIEMPO_MUESTREO_MS = 200; // Frecuencia de envío Serial (5 Hz)
 
 // Factor inicial de calibración HX711 (Ajustable en tiempo real por Serial)
@@ -29,10 +27,9 @@ float factorCalibracionHX711 = 420.50;
 // Coeficientes de filtros digitales
 const float ALPHA_COMPLEMENTARIO = 0.96; // 96% Giroscopio, 4% Acelerómetro (MPU6050)
 const float ALPHA_EMA_PESO = 0.35;       // Suavizado exponencial para celda de carga
+const float ALPHA_EMA_TEMP = 0.25;       // Suavizado exponencial para estabilidad del LM35
 
 //****** 3. OBJETOS Y VARIABLES GLOBALES ******//
-OneWire oneWire(PIN_DS18B20);
-DallasTemperature sensorTemp(&oneWire);
 Adafruit_MPU6050 mpu;
 HX711 celdaCarga;
 
@@ -42,6 +39,7 @@ volatile unsigned long ultimoPulsoMicros = 0;
 
 // Variables de estado de los sensores
 float temperaturaC = 0.0;
+bool primeraLecturaTemp = true;
 float rpmAnemometro = 0.0;
 float vibracionPiezo_mV = 0.0;
 float pesoGramosFiltrado = 0.0;
@@ -71,20 +69,15 @@ void setup() {
   delay(1000);
   Serial.println("\n--- INICIANDO SISTEMA DE ADQUISICION TUNEL DE VIENTO ---");
 
-  // --- Configurar ADC para Piezoeléctrico ---
+  // --- Configurar ADC para Piezoeléctrico y LM35 ---
   analogReadResolution(12);       // Resolución de 12 bits (0 - 4095)
   analogSetAttenuation(ADC_11db); // Rango completo hasta ~3.3V
   pinMode(PIN_PIEZO, INPUT);
+  pinMode(PIN_LM35, INPUT);
 
   // --- Configurar Encoder ITR9606 ---
   pinMode(PIN_ENCODER, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(PIN_ENCODER), contarPulsoEncoder, FALLING);
-
-  // --- Configurar DS18B20 (Modo asíncrono no bloqueante) ---
-  sensorTemp.begin();
-  sensorTemp.setResolution(11); // Resolución 0.125°C (tarda ~375ms en convertir)
-  sensorTemp.setWaitForConversion(false); // Evita que el código se congele esperando
-  sensorTemp.requestTemperatures();
 
   // --- Configurar MPU6050 ---
   if (!mpu.begin()) {
@@ -110,6 +103,30 @@ void setup() {
 }
 
 //****** 6. FUNCIONES DE LECTURA Y ACONDICIONAMIENTO POR SENSOR ******//
+
+// Acondicionamiento LM35: Sobremuestreo calibrado en mV + Filtro EMA
+float leerTemperaturaLM35() {
+  uint32_t sumaMilivoltios = 0;
+  const int NUM_MUESTRAS = 16;
+
+  // Toma 16 muestras rápidas sin delay para no bloquear el filtro del MPU6050
+  for (int i = 0; i < NUM_MUESTRAS; i++) {
+    sumaMilivoltios += analogReadMilliVolts(PIN_LM35);
+  }
+
+  float promedio_mV = (float)sumaMilivoltios / NUM_MUESTRAS;
+  float tempCruda = promedio_mV / 10.0; // Escala LM35: 10 mV / °C
+
+  // Inicializar filtro en la primera lectura para evitar rampa desde 0 °C
+  if (primeraLecturaTemp) {
+    temperaturaC = tempCruda;
+    primeraLecturaTemp = false;
+  } else {
+    temperaturaC = (ALPHA_EMA_TEMP * tempCruda) + ((1.0 - ALPHA_EMA_TEMP) * temperaturaC);
+  }
+
+  return temperaturaC;
+}
 
 // Acondicionamiento Piezo: Muestreo rápido para capturar el pico de vibración en mV
 float leerVibracionPiezo() {
@@ -194,14 +211,8 @@ void loop() {
     // RPM = (pulsos / ranuras_por_vuelta) * (60 segundos / tiempo_transcurrido)
     rpmAnemometro = ((float)pulsosCapturados / RANURAS_ENCODER) * (60.0 / deltaTiempoSeg);
 
-    // --- B. Lectura de Temperatura (DS18B20) ---
-    if (sensorTemp.isConversionComplete()) {
-      float tempLeida = sensorTemp.getTempCByIndex(0);
-      if (tempLeida != DEVICE_DISCONNECTED_C) {
-        temperaturaC = tempLeida;
-      }
-      sensorTemp.requestTemperatures(); // Pedir siguiente muestra en segundo plano
-    }
+    // --- B. Lectura de Temperatura (LM35 con calibración mV y Filtro EMA) ---
+    temperaturaC = leerTemperaturaLM35();
 
     // --- C. Lectura de Vibración (Piezoeléctrico) ---
     vibracionPiezo_mV = leerVibracionPiezo();
