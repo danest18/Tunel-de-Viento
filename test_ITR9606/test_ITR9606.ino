@@ -1,35 +1,47 @@
 #include "TimerOne.h"
 
-const byte pinSensor = 2; // Pin digital 2 (equivale a interrupción 0 en Arduino Uno/Nano)
-volatile unsigned long pulsos = 0; // 'volatile' es obligatorio para variables en interrupciones
+const byte pinSensor = 2;
+volatile unsigned long pulsos = 0;
 volatile double rpm = 0;
 
-// CAMBIA ESTE VALOR según el número de ranuras del disco o el número de aspas de tu hélice:
-int resolucion = 20; 
+int resolucion = 20; // Número de ranuras del disco encoder
+
+// --- PARÁMETRO FÍSICO DE TU HÉLICE ---
+// Mide el diámetro total de la hélice en METROS (ej. 15 cm = 0.15)
+const double DIAMETRO_HELICE = 0.025; 
+const double PI_VAL = 3.14159265;
 
 unsigned long tiempoAnterior = 0;
-const long timeSerial = 1000; // Actualizar cada 1 segundo (1000 ms)
+const long timeSerial = 1000;
 
 void setup() {
   Serial.begin(9600);
-  pinMode(pinSensor, INPUT); // Asegúrate de conectar el pin DO del sensor al pin 2
+  pinMode(pinSensor, INPUT);
   
-  Timer1.initialize(1000000); // 1 segundo en microsegundos
+  Timer1.initialize(1000000);
   Timer1.attachInterrupt(calcularRPM);
-  
-  // digitalPinToInterrupt(2) es más seguro y portable que poner '0' directamente
   attachInterrupt(digitalPinToInterrupt(pinSensor), deteccion, RISING);
 }
 
 void loop() {
   if (millis() - tiempoAnterior >= timeSerial) {
-    // Copiamos el valor de rpm desactivando interrupciones un microsegundo para evitar lecturas corruptas
     noInterrupts();
     double rpmActual = rpm;
     interrupts();
 
+    // 1. Velocidad tangencial en m/s: (RPM / 60) * Perímetro
+    double velocidad_ms = (rpmActual / 60.0) * (PI_VAL * DIAMETRO_HELICE);
+    
+    // 2. Conversión a km/h
+    double velocidad_kmh = velocidad_ms * 3.6;
+
     Serial.print("RPM: ");
-    Serial.println(rpmActual);
+    Serial.print(rpmActual);
+    Serial.print(" | Vel: ");
+    Serial.print(velocidad_ms);
+    Serial.print(" m/s (");
+    Serial.print(velocidad_kmh);
+    Serial.println(" km/h)");
     
     tiempoAnterior = millis();
   }
