@@ -4,23 +4,23 @@ const byte pinSensor = 2;
 volatile unsigned long pulsos = 0;
 volatile double rpm = 0;
 
-int resolucion = 20; // Número de ranuras del disco encoder
+// Mantén exactamente la misma resolución con la que hiciste esta prueba:
+int resolucion = 20; 
 
-// --- PARÁMETRO FÍSICO DE TU HÉLICE ---
-// Mide el diámetro total de la hélice en METROS (ej. 15 cm = 0.15)
-const double DIAMETRO_HELICE = 0.025; 
-const double PI_VAL = 3.14159265;
+// --- CONSTANTES DE CALIBRACIÓN OBTENIDAS DE TU REGRESIÓN ---
+const double FACTOR_M = 0.000626; // Pendiente (m/s por cada RPM)
+const double OFFSET_B = 1.56;     // Velocidad base / arranque (m/s)
 
 unsigned long tiempoAnterior = 0;
-const long timeSerial = 1000;
+const long timeSerial = 1000; // Imprime cada 1 segundo
 
 void setup() {
   Serial.begin(9600);
-  pinMode(pinSensor, INPUT);
+  pinMode(pinSensor, INPUT_PULLUP);
   
-  Timer1.initialize(1000000);
+  Timer1.initialize(1000000); // Interrupción cada 1 segundo exacto
   Timer1.attachInterrupt(calcularRPM);
-  attachInterrupt(digitalPinToInterrupt(pinSensor), deteccion, RISING);
+  attachInterrupt(digitalPinToInterrupt(pinSensor), deteccion, FALLING);
 }
 
 void loop() {
@@ -29,18 +29,21 @@ void loop() {
     double rpmActual = rpm;
     interrupts();
 
-    // 1. Velocidad tangencial en m/s: (RPM / 60) * Perímetro
-    double velocidad_ms = (rpmActual / 60.0) * (PI_VAL * DIAMETRO_HELICE);
+    double viento_ms = 0.0;
     
-    // 2. Conversión a km/h
-    double velocidad_kmh = velocidad_ms * 3.6;
+    // Si la hélice está girando, aplicamos tu ecuación calibrada
+    if (rpmActual > 0) {
+      viento_ms = (FACTOR_M * rpmActual) + OFFSET_B;
+    }
+    
+    double viento_kmh = viento_ms * 3.6;
 
     Serial.print("RPM: ");
-    Serial.print(rpmActual);
-    Serial.print(" | Vel: ");
-    Serial.print(velocidad_ms);
+    Serial.print(rpmActual, 0);
+    Serial.print(" | Viento: ");
+    Serial.print(viento_ms, 2);
     Serial.print(" m/s (");
-    Serial.print(velocidad_kmh);
+    Serial.print(viento_kmh, 1);
     Serial.println(" km/h)");
     
     tiempoAnterior = millis();
