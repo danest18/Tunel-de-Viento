@@ -1,53 +1,45 @@
-// PRUEBA ENCODER ITR9606 EN ARDUINO UNO (Flanco RISING)
-#define PIN_ENCODER 2  // Pin D2 soporta interrupción externa INT0
+#include "TimerOne.h"
 
-const int RANURAS_ENCODER = 20;
-const unsigned long TIEMPO_MUESTREO_MS = 200;
+const byte pinSensor = 2; // Pin digital 2 (equivale a interrupción 0 en Arduino Uno/Nano)
+volatile unsigned long pulsos = 0; // 'volatile' es obligatorio para variables en interrupciones
+volatile double rpm = 0;
 
-volatile unsigned long pulsosEncoder = 0;
-volatile unsigned long ultimoPulsoMicros = 0;
-unsigned long tiempoAnteriorLoop = 0;
+// CAMBIA ESTE VALOR según el número de ranuras del disco o el número de aspas de tu hélice:
+int resolucion = 20; 
 
-void contarPulsoEncoder() {
-  unsigned long tiempoActual = micros();
-  // Filtro de ruido de 50 us (permite leer hasta ~60,000 RPM con 20 ranuras)
-  if (tiempoActual - ultimoPulsoMicros > 50) {
-    pulsosEncoder++;
-    ultimoPulsoMicros = tiempoActual;
-  }
-}
+unsigned long tiempoAnterior = 0;
+const long timeSerial = 1000; // Actualizar cada 1 segundo (1000 ms)
 
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(9600);
+  pinMode(pinSensor, INPUT); // Asegúrate de conectar el pin DO del sensor al pin 2
   
-  // Si usas resistencia pull-up externa (4.7k - 10k a 5V), puedes dejar INPUT o INPUT_PULLUP
-  pinMode(PIN_ENCODER, INPUT_PULLUP);
+  Timer1.initialize(1000000); // 1 segundo en microsegundos
+  Timer1.attachInterrupt(calcularRPM);
   
-  // Detecta el paso de BAJO a ALTO (cuando la parte sólida tapa el sensor)
-  attachInterrupt(digitalPinToInterrupt(PIN_ENCODER), contarPulsoEncoder, RISING);
-  
-  Serial.println("--- PRUEBA ENCODER ITR9606 (RISING) ---");
-  tiempoAnteriorLoop = millis();
+  // digitalPinToInterrupt(2) es más seguro y portable que poner '0' directamente
+  attachInterrupt(digitalPinToInterrupt(pinSensor), deteccion, RISING);
 }
 
 void loop() {
-  unsigned long tiempoActual = millis();
-  
-  if (tiempoActual - tiempoAnteriorLoop >= TIEMPO_MUESTREO_MS) {
-    float deltaTiempoSeg = (tiempoActual - tiempoAnteriorLoop) / 1000.0;
-    tiempoAnteriorLoop = tiempoActual;
-
-    // Copia segura y reinicio del contador de pulsos
+  if (millis() - tiempoAnterior >= timeSerial) {
+    // Copiamos el valor de rpm desactivando interrupciones un microsegundo para evitar lecturas corruptas
     noInterrupts();
-    unsigned long pulsosCapturados = pulsosEncoder;
-    pulsosEncoder = 0;
+    double rpmActual = rpm;
     interrupts();
 
-    float rpmAnemometro = ((float)pulsosCapturados / RANURAS_ENCODER) * (60.0 / deltaTiempoSeg);
-
-    Serial.print("Pulsos: ");
-    Serial.print(pulsosCapturados);
-    Serial.print(" | RPM: ");
-    Serial.println(rpmAnemometro, 1);
+    Serial.print("RPM: ");
+    Serial.println(rpmActual);
+    
+    tiempoAnterior = millis();
   }
+}
+
+void deteccion() {
+  pulsos++;
+}
+
+void calcularRPM() {
+  rpm = ((double)pulsos / resolucion) * 60.0;
+  pulsos = 0;
 }
